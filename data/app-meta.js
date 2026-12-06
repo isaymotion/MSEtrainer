@@ -3,10 +3,10 @@ window.APP_META = {
   name: 'MSE Trainer',
   short: 'MSE',
   tagline: 'Mental Status & Interviewing Practice',
-  version: '6.0.2',
+  version: '6.1.0',
   kofi: 'https://ko-fi.com/isaymotion',   // support link shown in the footer
   repo: 'MSEtrainer',
-  attribution: 'App created by Isabella Navarro, MD. Latest version November 2026. isaymotion@gmail.com'
+  attribution: 'App created by Isabella Navarro, MD. Latest version December 2026. isaymotion@gmail.com'
 };
 
 /* Other isaymotion apps, listed as the last group ("Other apps") in the menu. External links only:

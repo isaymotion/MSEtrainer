@@ -94,4 +94,4 @@ All cases are fictional teaching vignettes written for training. Not clinical gu
 
 ## Attribution
 
-App created by Isabella Navarro, MD. Latest version November 2026. isaymotion@gmail.com
+App created by Isabella Navarro, MD. Latest version December 2026. isaymotion@gmail.com
