@@ -3,12 +3,12 @@
    so activate deletes only this app's own old caches (v5 deleted every other cache on the origin; fixed in version 6).
    Tagalog audio is not cached (it streams from Usap Tayo). */
 const PREFIX = 'mse-trainer-';
-const VERSION = PREFIX + '6.2.0';
+const VERSION = PREFIX + '6.3.0';
 const CORE = [
   './',
   './index.html',
   './css/app.css',
-  './js/app.js',
+  './js/app.js', './js/skins.js',
   './js/data.js',
   './js/data-tl.js',
   './js/audio-key.js',
