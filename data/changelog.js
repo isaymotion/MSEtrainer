@@ -7,6 +7,18 @@
    For every release: add an entry here, then bump APP_META.version, VERSION in sw.js, and "Latest version" in the footer / README. */
 window.APP_CHANGELOG = [
   {
+    version: '6.4.0',
+    date: '2026-12-15',
+    title: 'Easier navigation',
+    items: [
+      { type: 'update', text: 'A calmer top bar on phones: menu, back and forward, the MSE name, Search and Aa. The theme button and the search box moved out of the bar.' },
+      { type: 'feature', text: 'Aa now opens a Display sheet with Text size, Theme (match device, light or dark) and the colour themes, all in one place.' },
+      { type: 'feature', text: 'Search opens full screen from the magnifier icon, with a Cancel button. Press / or Ctrl+K on a keyboard.' },
+      { type: 'update', text: 'The bottom tab Menu is now More. It opens the same menu as a sheet, with Display and Back up your data at the bottom.' },
+      { type: 'update', text: 'A new Home: your session first, then review misses and progress, practice by topic, a Reference row and the latest news.' }
+    ]
+  },
+  {
     version: '6.3.0',
     date: '2026-12-15',
     title: 'Colour themes',

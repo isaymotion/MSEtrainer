@@ -120,7 +120,7 @@ function applyTheme(mode) {
     btn.setAttribute('aria-label', label);
     btn.setAttribute('title', label);
   }
-  var radios = document.querySelectorAll('input[name="theme"]');   // the Theme segment on the About page
+  var radios = document.querySelectorAll('input[name="theme"],input[name="panelTheme"]');   // Theme segments: About page and Display sheet
   for (var j = 0; j < radios.length; j++) radios[j].checked = radios[j].value === mode;
 }
 function setTheme(mode) {
@@ -169,16 +169,24 @@ applyTextSize(String(store.get('textSize', '100')));
   document.body.appendChild(panel);
   function build() {
     var cur = String(store.get('textSize', '100'));
-    panel.setAttribute('aria-label', t('textsize.title'));
-    panel.innerHTML = '<p class="text-size-panel__title">' + esc(t('textsize.title')) + '</p><div class="seg">' + TEXT_SIZES.map(function (z, i) {
+    var th = document.documentElement.getAttribute('data-theme') || 'auto';
+    panel.setAttribute('aria-label', t('display.title'));
+    panel.innerHTML = '<div class="sheet__grip" aria-hidden="true"></div><div class="sheet__head"><h2 class="sheet__title">' + esc(t('display.title')) + '</h2><button type="button" class="btn sheet__done" data-close-panel>' + esc(t('display.done')) + '</button></div>' +
+      '<p class="text-size-panel__title">' + esc(t('textsize.title')) + '</p><div class="seg">' + TEXT_SIZES.map(function (z, i) {
       return '<label><input type="radio" name="textSize" value="' + z[0] + '"' + (cur === z[0] ? ' checked' : '') + '><span style="font-size:' + (0.82 + i * 0.1).toFixed(2) + 'rem">' + esc(t(z[1])) + '</span></label>';
+    }).join('') + '</div>' +
+      '<p class="text-size-panel__title">' + esc(t('theme.title')) + '</p><div class="seg">' + ['auto', 'light', 'dark'].map(function (m) {
+      return '<label><input type="radio" name="panelTheme" value="' + m + '"' + (th === m ? ' checked' : '') + '><span>' + esc(t('theme.' + m)) + '</span></label>';
     }).join('') + '</div>' + (window.Skins ? Skins.pickerHTML(t('skin.title')) : '');
   }
   function open() { build(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); var f = panel.querySelector('input:checked'); if (f) f.focus(); }
   function close() { if (panel.hidden) return; panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (panel.hidden) open(); else close(); });
+  panel.addEventListener('click', function (e) { if (e.target.closest('[data-close-panel]')) { close(); btn.focus(); } });
+  window.openDisplayPanel = function () { setTimeout(open, 0); };
   panel.addEventListener('change', function (e) {
     if (e.target.name === 'skin' && window.Skins) Skins.set(e.target.value);
+    if (e.target.name === 'panelTheme') setTheme(e.target.value);
     if (e.target.name === 'textSize') { store.set('textSize', e.target.value); applyTextSize(e.target.value); syncSizeRadios(e.target.value); }
   });
   document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) close(); });
@@ -260,7 +268,16 @@ if (tabMenu) tabMenu.addEventListener('click', function () { if (document.body.c
 document.getElementById('nav-close').addEventListener('click', function () { closeDrawer(); if (menuBtn) menuBtn.focus(); });
 backdrop.addEventListener('click', closeDrawer);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) { closeDrawer(); if (menuBtn) menuBtn.focus(); } });
-sidenav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) closeDrawer(); });
+sidenav.addEventListener('click', function (e) {
+  var m = e.target.closest('[data-more]');
+  if (m) {
+    closeDrawer();
+    if (m.getAttribute('data-more') === 'display' && window.openDisplayPanel) window.openDisplayPanel();
+    if (m.getAttribute('data-more') === 'backup') { var bk = document.getElementById('backup'); if (bk) bk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    return;
+  }
+  var a = e.target.closest('a'); if (a) closeDrawer();
+});
 /* ---------- Sidebar button: three views on iPad and desktop ----------
    Wide screens (sidebar docked, 1000px and up): sidebar shown -> sidebar hidden -> full screen -> shown.
    iPad portrait (721-999px, where the sidebar is a drawer): normal -> full screen -> normal.
@@ -383,7 +400,7 @@ document.addEventListener('keydown', function (e) {
   e.preventDefault();
   if (inFocus()) exitFocus();
   if (document.body.classList.contains('drawer-open') && typeof closeDrawer === 'function') closeDrawer();
-  q.focus(); if (q.select) q.select();
+  if (window.openSearch) window.openSearch(); else { q.focus(); if (q.select) q.select(); }
 });
 
 /* ---------- Recently opened: the last pages you visited, at the top of the sidebar ----------
@@ -916,6 +933,9 @@ function buildNav(){
   if(others.length){
     html+=group(t('nav.otherApps'),others.map(a=>`<li><a class="nav-item" href="${esc(a.href)}" target="_blank" rel="noopener">${icon('external')}<span>${esc(a.name)}</span><span class="sr-only"> ${esc(t('nav.newTab'))}</span></a></li>`).join(''));
   }
+  html+='<div class="nav-group nav-group--more"><ul>'+
+    '<li><button type="button" class="nav-item" data-more="display"><span class="nav-item__aa" aria-hidden="true">A<small>A</small></span><span>'+esc(t('more.display'))+'</span></button></li>'+
+    '<li><button type="button" class="nav-item" data-more="backup">'+icon('save')+'<span>'+esc(t('more.backup'))+'</span></button></li></ul></div>';
   document.getElementById('sidenav-body').innerHTML=html;
   const key=view==='home'||view==='practice'||view==='glossary'||view==='progress'?view:'';
   document.querySelectorAll('.tabbar [data-tab]').forEach(tb=>{
@@ -927,50 +947,51 @@ function buildNav(){
 }
 
 /* ---------- home ---------- */
-function whatsNewTeaser(){
-  const w=CHANGELOG[0];if(!w)return '';
-  return `<a class="card news-strip" href="#/whats-new"><span class="badge" data-badge="news" hidden></span><strong>${esc(t('nav.whatsNew'))}</strong><span class="muted">${esc(w.teaser?w.teaser:tf('home.latest',{title:w.title,version:w.version}))}</span></a>`;
-}
 function renderHome(){
-  const it=stats.items, seen=V.filter(v=>it[v.id]);let A=0,C=0;seen.forEach(v=>{A+=it[v.id].a;C+=it[v.id].c});
-  const pct=A?Math.round(C/A*100):0, mc=missedCount(), circ=2*Math.PI*30;
+  const it=stats.items, seen=V.filter(v=>it[v.id]);
+  const mc=missedCount();
   const weak=DOMAINS.map(d=>({d,s:domStats(d.k)})).filter(x=>x.s.a>=3&&x.s.pct<100).sort((x,y)=>x.s.pct-y.s.pct).slice(0,3);
   const tlN=V.filter(v=>v.lang==='tl').length;
-  const cta=inProgress()
-    ?`<a class="btn btn--solid btn--big" href="#/practice">Continue session · case ${session.i+1} of ${session.items.length}</a>
-      <a class="btn btn--ghost" href="#/custom">Custom session</a><p class="sub">${esc(session.label)}. <a href="#/fresh">Start a new ${settings.len}-case session instead</a></p>`
-    :`<a class="btn btn--solid btn--big" href="#/fresh">Start a ${settings.len}-case session</a>
-      <a class="btn btn--ghost" href="#/custom">Custom session</a><p class="sub">${esc(describeDoms(settings.doms))} · ${settings.mode==='mix'?'focus on misses':settings.mode==='new'?'only unseen':'only missed'} · ${settings.lang==='all'?'English and Tagalog':settings.lang==='tl'?'Tagalog':'English'}</p>`;
-  $('#v-home').innerHTML=`
-  <section class="hero"><div class="wrap hero__inner herogrid">
-    <div>
-      <p class="eyebrow">Mental status examination · Clinical interviewing</p>
-      <h1>Read the case. <em>Name the finding.</em></h1>
-      <p class="lead">${V.length} fictional cases across the mental status exam and Shea's interviewing techniques, with look-alike answers, telling-apart rules and chart lines.</p>
-      <div class="cta">${cta}</div>
-    </div>
-    <div class="statcard">
-      <h2>Your progress</h2>
-      <div class="ring">
-        <svg viewBox="0 0 76 76" role="img" aria-label="${pct} percent correct"><circle class="trk" cx="38" cy="38" r="30"/><circle class="val" cx="38" cy="38" r="30" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pct/100)}" transform="rotate(-90 38 38)"/></svg>
-        ${A?`<div class="bignum">${pct}%<small>correct</small></div>`:`<div class="bignum none">Answer a few cases and your accuracy shows here.</div>`}
-      </div>
-      <div class="minis"><div><strong>${seen.length} / ${V.length}</strong>cases seen</div><div><strong>${mc}</strong>missed last time</div></div>
-    </div>
-  </div></section>
-  <div class="pagepad homebody">
-    ${whatsNewTeaser()}
-    <div class="cards">
-      <a class="card tile" href="#/misses"><h3>Review misses${mc?`<span class="badge">${mc}</span>`:''}</h3><p>${mc?'Cases you got wrong the last time you saw them.':'Nothing to review yet. Misses collect here as you practice.'}</p><span class="go">${mc?'Review now':'Start practicing'}</span></a>
-      <a class="card tile" href="${weak.length?'#/domain/'+weak[0].d.k:'#/progress'}"><h3>Weak spots</h3>${weak.length?`<ul class="weaklist">${weak.map(x=>`<li><span>${esc(x.d.n)}</span><span>${x.s.pct}%</span></li>`).join('')}</ul>`:'<p>Your lowest-scoring domains show up here after a few cases.</p>'}<span class="go">${weak.length?'Practice '+esc(weak[0].d.n):'See progress'}</span></a>
-      <a class="card tile feature" href="#/tagalog"><h3>Tagalog cases</h3><p>${tlN} original cases with Tagalog patient lines, audio, and "Ask it in Tagalog".</p><span class="go">Practice in Tagalog</span></a>
-      <a class="card tile" href="#/domain/su"><h3>Suicide and violence assessment</h3><p>The CASE and CADE approaches, risk factors versus warning signs, and the tetrads of lethality from Shea Ch. 17–18.</p><span class="go">Practice safety assessment</span></a>
-      <a class="card tile" href="#/domain/mi"><h3>MI and the Medication Interest Model</h3><p>OARS, change talk, the Choice Triad and the medication toolboxes from Ch. 22–23.</p><span class="go">Open collaborative interviewing</span></a>
-      <a class="card tile" href="#/domain/fc"><h3>Culture or pathology?</h3><p>Filipino look-alikes: hiya, sama ng loob, kulam, lutang, sanib and more.</p><span class="go">Open domain</span></a>
-      <a class="card tile" href="#/glossary"><h3>Glossary</h3><p>${Object.keys(TERMS).length} terms with definitions, telling-apart rules and chart lines.</p><span class="go">Browse terms</span></a>
-    </div>
+  const mse=DOMAINS.filter(d=>d.g==='mse'), shea=sheaDoms();
+  const sheaCh=new Set(shea.map(d=>String(d.ch))).size;
+  const on=inProgress();
+  const meta=on?esc(session.label):esc(describeDoms(settings.doms))+' · '+(settings.mode==='mix'?'focus on misses':settings.mode==='new'?'only unseen':'only missed')+' · '+(settings.lang==='all'?'English and Tagalog':settings.lang==='tl'?'Tagalog':'English');
+  const resume=`<div class="resume resume--session">
+      <span class="resume__k">Session · ${settings.len} cases</span>
+      <span class="resume__t">${on?`Continue session · case ${session.i+1} of ${session.items.length}`:`Start a ${settings.len}-case session`}</span>
+      <span class="resume__m">${meta}</span>
+      <a class="btn btn--solid btn--big resume__btn" href="${on?'#/practice':'#/fresh'}">${on?'Continue session':'Start session'}</a>
+      <span class="resume__links"><a href="#/custom">Custom session</a>${on?`<a href="#/fresh">New ${settings.len}-case session</a>`:''}</span>
+    </div>`;
+  const duo=`<div class="duo">
+      <a class="duo__card" href="#/misses"><span class="duo__k">Review misses</span><span class="duo__v"><b>${mc}</b> to review</span></a>
+      <a class="duo__card" href="#/progress"><span class="duo__k">Your progress</span><span class="duo__v"><b>${seen.length}</b> / ${V.length} seen</span></a>
+    </div>`;
+  const hub=(href,c,title,m)=>`<a class="hub hub--mode" href="${href}" style="--c:${c}"><span class="hub__t"><span class="hub__dot" aria-hidden="true"></span>${esc(title)}</span><span class="hub__m">${esc(m)}</span></a>`;
+  const hubs=
+    hub('#/domain/'+mse[0].k,'var(--accent)','Mental status',mse.length+' domains')+
+    hub('#/domain/'+shea[0].k,'var(--focus)','Interviewing · Shea',sheaCh+' chapters')+
+    hub('#/tagalog','var(--lilac)','Tagalog cases',tlN+' cases, with audio')+
+    hub('#/domain/su','var(--bad)','Suicide and violence','Shea Ch. 17–18')+
+    hub('#/domain/mi','var(--good)','MI and medication','Shea Ch. 22–23')+
+    hub('#/domain/fc','#C58A1B','Culture or pathology?','Filipino look-alikes');
+  const ref=
+    `<a class="duo__card" href="#/glossary"><span class="duo__k">Glossary</span><span class="duo__s">${Object.keys(TERMS).length} terms</span></a>`+
+    `<a class="duo__card" href="${weak.length?'#/domain/'+weak[0].d.k:'#/progress'}"><span class="duo__k">Weak spots</span><span class="duo__s">${weak.length?esc(weak[0].d.n):'After a few cases'}</span></a>`+
+    `<a class="duo__card" href="#/backup"><span class="duo__k">Back up</span><span class="duo__s">Export or import</span></a>`;
+  const w=CHANGELOG[0], unseen=unseenNews().length>0;
+  const news=w?`<a class="home2__news" href="#/whats-new">${unseen?'<span class="home2__dot" aria-hidden="true"></span>':''}<span>New in ${esc(w.version)}: ${esc(w.title)}</span><span class="home2__see">See</span></a>`:'';
+  $('#v-home').innerHTML=`<div class="wrap home2">
+    <div class="home2__head"><p class="home2__eyebrow">Mental status exam · Clinical interviewing</p><h1 class="home2__h">Read the case. <i>Name the finding.</i></h1></div>
+    <button type="button" class="home2__search" data-open-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${esc(t('search.placeholder'))}</span></button>
+    <div class="home2__row">${resume}${duo}</div>
+    <h2 class="home2__label">Practice by topic</h2><div class="hubs hubs--modes">${hubs}</div>
+    <h2 class="home2__label">Reference</h2><div class="swipe">${ref}</div>
+    ${news}
+    ${supportCard()}
   </div>`;
-  $('#v-home').insertAdjacentHTML('beforeend',supportCard());
+  const sb=$('#v-home [data-open-search]');
+  if(sb)sb.addEventListener('click',()=>{if(window.openSearch)window.openSearch();});
 }
 
 /* ---------- What's new (shared .news__* markup; opening the page marks everything as seen) ---------- */
@@ -1101,7 +1122,7 @@ qInput.addEventListener('focus',()=>{if(qInput.value.trim())openSuggest(qInput.v
 qInput.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){e.preventDefault();if(suggestBox.hidden)openSuggest(qInput.value);moveSug(1);}
   else if(e.key==='ArrowUp'){e.preventDefault();moveSug(-1);}
-  else if(e.key==='Escape'){closeSuggest();qInput.blur();}
+  else if(e.key==='Escape'){closeSuggest();closeSearch();qInput.blur();}
   else if(e.key==='Enter'){
     e.preventDefault();
     const items=suggestBox.querySelectorAll('.suggest__item');
@@ -1111,11 +1132,21 @@ qInput.addEventListener('keydown',e=>{
   }
 });
 suggestBox.addEventListener('mousedown',e=>e.preventDefault());
+/* Phones: the search field lives behind the top bar's search icon and opens full screen (body.search-open) */
+function isPhone(){return window.matchMedia('(max-width: 720px)').matches;}
+function openSearchPhone(){document.body.classList.add('search-open');qInput.focus();if(qInput.value.trim())openSuggest(qInput.value);}
+function closeSearch(){if(document.body.classList.contains('search-open')){document.body.classList.remove('search-open');closeSuggest();}}
+window.openSearch=function(){if(isPhone())openSearchPhone();else{qInput.focus();qInput.select();}};
+(function(){
+  const sb=document.getElementById('search-btn'), sc=document.getElementById('search-cancel');
+  if(sb)sb.addEventListener('click',openSearchPhone);
+  if(sc)sc.addEventListener('click',()=>{qInput.value='';closeSearch();if(sb)sb.focus();});
+})();
 qInput.addEventListener('blur',()=>setTimeout(closeSuggest,120));
 document.addEventListener('keydown',e=>{
   const inField=!!(e.target.matches&&e.target.matches('input, textarea, select'));
   if(dlg.open)return;
-  if((e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!inField)||((e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey)&&!e.altKey)){e.preventDefault();closeDrawer();qInput.focus();qInput.select();}
+  if((e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!inField&&!e.defaultPrevented)||((e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey)&&!e.altKey)){e.preventDefault();closeDrawer();window.openSearch();qInput.select();}
 });
 function renderSearch(){
   const q=searchQ, ts=terms(q), res=runSearch(q), kinds=[];
@@ -1185,7 +1216,7 @@ function stayOnLast(){
 }
 function route(opts){
   opts=opts||{};
-  closeSuggest();closeDrawer();
+  closeSuggest();closeSearch();closeDrawer();
   let restoreY=null;
   if(!opts.keepScroll){
     scrollMemo[scrollKey]=window.scrollY;
