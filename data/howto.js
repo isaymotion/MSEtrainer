@@ -50,7 +50,7 @@ window.HOWTO = {
       id: 'progress', title: 'See how you are doing', summary: 'Accuracy by topic and terms to revisit',
       body: [
         'Tap **Progress**. After a few cases it shows your accuracy for each topic and the terms to revisit.',
-        'A term counts as mastered once you get it right on two different cases.'
+        'A term counts as mastered once you get it right on two different cases, or on its only case.'
       ],
       tour: [{ at: '#/progress', target: '#prog .stat-lead', title: 'Your progress', text: 'Your accuracy by topic and the terms to revisit show up on this page as you practice.' }]
     }

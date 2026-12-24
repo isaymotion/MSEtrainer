@@ -11,7 +11,7 @@ After each answer the app explains the answer and gives a rule for telling it ap
 - 1,269 fictional cases covering 625 terms, including 56 original Tagalog cases; every interviewing term has at least two cases
 - Mental status: ten MSE domains, from appearance and attitude toward the examiner to insight and judgment
 - Clinical interviewing, Parts 1 to 4 (Shea Ch. 1–21), collaborative interviewing (motivational interviewing, Medication Interest Model, Ch. 22–23), and the appendices (facilic schematics drawn with Shea's own symbols, the written document)
-- Mastery: a term counts as mastered after two correct answers on different cases; term cards, domain pages and My progress show it
+- Mastery: a term counts as mastered after two correct answers on different cases (or one, if the term has only one case); term cards, domain pages and My progress show it
 - Tagalog and Filipino culture: Tagalog cases across the MSE domains (English shown after answering, "Ask it in Tagalog", recorded audio from Usap Tayo when online) and a Culture or pathology? domain of Filipino look-alikes; a Sa Tagalog card points to the matching Usap Tayo section
 - Sessions keep their place, so you can leave and continue at the same case later; Quick session, Review misses, Custom session (domains, language, unseen or missed only, length), Drill this term
 - Glossary of every term with its own filter, and My progress by domain with terms to revisit

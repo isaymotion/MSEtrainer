@@ -15,6 +15,15 @@ window.APP_CHANGELOG = [
     ]
   },
   {
+    version: '6.5.2',
+    date: '2026-12-24',
+    title: 'Mastered now works for every term',
+    items: [
+      { type: 'correction', text: 'Eleven terms have only one case, such as Hiya and Linear and goal-directed. They stayed at “1 of 1 needed” and could never show as Mastered. Getting that one case right now counts.' },
+      { type: 'correction', text: 'Home now shows the right number of cases for a session you left, such as a 10-case Quick session.' }
+    ]
+  },
+  {
     version: '6.5.1',
     date: '2026-12-23',
     title: 'Clear top bar on iPhone',
