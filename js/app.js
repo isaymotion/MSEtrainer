@@ -564,12 +564,12 @@ const chNum=c=>typeof c==='number'?c:100+(['AI','AII','AIII'].indexOf(c)+1);
 const chShort=c=>typeof c==='number'?`Ch. ${c}`:`Appendix ${c.slice(1)}`;
 const SHEA_G=d=>d.g!=='mse'&&d.g!=='tl';
 const sheaDoms=()=>DOMAINS.filter(SHEA_G).sort((a,b)=>chNum(a.ch)-chNum(b.ch));
-/* A term counts as mastered when its last answer was correct on at least two different cases and no case of it is currently missed. */
+/* A term counts as mastered when its last answer was correct on at least two different cases (or on its only case) and no case of it is currently missed. */
 const CASES_BY_TERM={};V.forEach(v=>(CASES_BY_TERM[v.t]||(CASES_BY_TERM[v.t]=[])).push(v));
 function termMastery(k){
   const vs=CASES_BY_TERM[k]||[];let ok=0,miss=0,seen=0;
   vs.forEach(v=>{const s=stats.items[v.id];if(!s)return;seen++;if(s.l===1)ok++;else miss++;});
-  return {n:vs.length,seen,ok,miss,mastered:ok>=2&&miss===0};
+  return {n:vs.length,seen,ok,miss,mastered:ok>=Math.min(2,vs.length)&&ok>0&&miss===0};
 }
 function masteryPill(k){
   const m=termMastery(k);
@@ -829,7 +829,7 @@ function renderProgress(){
   const byTerm={};seen.forEach(v=>{const s=it[v.id],b=byTerm[v.t]||(byTerm[v.t]={a:0,c:0});b.a+=s.a;b.c+=s.c});
   const weak=Object.entries(byTerm).filter(([,s])=>s.c<s.a).sort((x,y)=>(x[1].c/x[1].a)-(y[1].c/y[1].a)||y[1].a-x[1].a).slice(0,8);
   $('#prog').innerHTML=`
-    <p class="stat-lead">You've worked through ${seen.length} of ${V.length} cases, answering ${Math.round(C/A*100)}% correctly overall. Terms mastered: <strong>${masteredCount(Object.keys(TERMS))}</strong> of ${Object.keys(TERMS).length} (a term is mastered once you get it right on two different cases).</p>
+    <p class="stat-lead">You've worked through ${seen.length} of ${V.length} cases, answering ${Math.round(C/A*100)}% correctly overall. Terms mastered: <strong>${masteredCount(Object.keys(TERMS))}</strong> of ${Object.keys(TERMS).length} (a term is mastered once you get it right on two different cases, or on its only case).</p>
     ${rows}
     <p class="section-h">Terms to revisit</p>
     ${weak.length?`<ul class="weak">${weak.map(([k,s])=>`<li><span><strong>${esc(TERMS[k].n)}</strong><br><span class="muted">${s.c} of ${s.a} correct</span></span><button class="btn btn--small" data-drill="${k}">Drill</button></li>`).join('')}</ul>`
@@ -957,7 +957,7 @@ function renderHome(){
   const on=inProgress();
   const meta=on?esc(session.label):esc(describeDoms(settings.doms))+' · '+(settings.mode==='mix'?'focus on misses':settings.mode==='new'?'only unseen':'only missed')+' · '+(settings.lang==='all'?'English and Tagalog':settings.lang==='tl'?'Tagalog':'English');
   const resume=`<div class="resume resume--session">
-      <span class="resume__k">Session · ${settings.len} cases</span>
+      <span class="resume__k">Session · ${on?session.items.length:settings.len} cases</span>
       <span class="resume__t">${on?`Continue session · case ${session.i+1} of ${session.items.length}`:`Start a ${settings.len}-case session`}</span>
       <span class="resume__m">${meta}</span>
       <a class="btn btn--solid btn--big resume__btn" href="${on?'#/practice':'#/fresh'}">${on?'Continue session':'Start session'}</a>
@@ -1297,7 +1297,7 @@ function bkSummary(data){
     const items=pr.items, n=Object.keys(items).length;
     if(n){
       let mastered=0;
-      Object.keys(CASES_BY_TERM).forEach(k=>{let ok=0,miss=0;CASES_BY_TERM[k].forEach(v=>{const s=items[v.id];if(!s)return;if(s.l===1)ok++;else miss++;});if(ok>=2&&miss===0)mastered++;});
+      Object.keys(CASES_BY_TERM).forEach(k=>{let ok=0,miss=0;CASES_BY_TERM[k].forEach(v=>{const s=items[v.id];if(!s)return;if(s.l===1)ok++;else miss++;});if(ok&&ok>=Math.min(2,CASES_BY_TERM[k].length)&&miss===0)mastered++;});
       parts.push(tf('backup.progress',{cases:n,mastered}));
     }
   }
