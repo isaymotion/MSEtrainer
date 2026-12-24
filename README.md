@@ -19,6 +19,7 @@ After each answer the app explains the answer and gives a rule for telling it ap
 - Search from the top bar (press `/` or Ctrl+K): every term, domain and page, with suggestions and a full results page at `#/search/<query>`
 - Back and forward buttons in the top bar, `Alt+Left` / `Alt+Right`, and scroll position restored when you go back
 - Light, dark or match-device theme, a text-size control (Aa), and an English / Tagalog interface switch (About > Settings; the Tagalog interface strings are a draft)
+- **How to Use** (menu > How to Use): short guides to each part of the app, with a guided tour on the real screens. The words and steps are in `data/howto.js`; `js/tour.js` is the shared engine and is the same file in every app.
 - What's new page with a "new" badge for entries you have not seen
 - Backup in the footer: export progress and any session in progress to a file, import it elsewhere, undo the last import; uses the share sheet in installed phone apps. Backup files from v5 still import
 - Keyboard shortcuts in a session: 1 to 4 to answer, Enter for the next case
